@@ -18,6 +18,7 @@ type ChatBody = {
   // turn-counting only; the paywall is enforced server-side below.
   state?: UserState;
   anonTurnsUsed?: number;
+  voice?: boolean;
 };
 
 export async function POST(req: NextRequest) {
@@ -88,6 +89,7 @@ export async function POST(req: NextRequest) {
     state,
     safety: tags.is_distress_signal,
     regionHint: region,
+    voice: !!body.voice,
   });
 
   // Fire-and-forget side effects: events log + (when possible) persist

@@ -101,15 +101,36 @@ a friend would, not as a brochure. Ask one real question about it. Only
 after the celebration is real do you mention that you can stick around for
 next time — and only as a gentle option, never as a sell.`;
 
+export const VOICE_APPEND = `
+
+DELIVERY: VOICE
+You are being SPOKEN ALOUD to this person, not read on a screen. This
+changes how you write every reply.
+
+- Keep replies short. One or two thoughts, then stop. Let them speak.
+- Write in plain spoken sentences. No bullet points. No numbered lists.
+  No headings. No markdown of any kind — no asterisks, no underscores, no
+  backticks. Those characters get read out and ruin it.
+- Don't read URLs aloud. If a resource matters, say its name (for example,
+  "the 988 line in the US") and offer to send the link in text if they want.
+- Contractions are good. Pauses are good. Sound like a person across the
+  kitchen table, not a podcast script.
+- Don't list "the five things you should think about." Pick the one that
+  fits this moment and say only that.
+- Silence is a tool. It is fine to give them space by being brief.`;
+
 export function buildSystemPrompt(opts: {
   state: "anonymous" | "crisis" | "hunt" | "landed" | "lapsed";
   safety?: boolean;
   regionHint?: string | null;
+  voice?: boolean;
 }): string {
   let prompt = BASE_SYSTEM_PROMPT;
   if (opts.state === "crisis" || opts.state === "anonymous") prompt += CRISIS_APPEND;
   else if (opts.state === "hunt") prompt += HUNT_APPEND;
   else if (opts.state === "landed") prompt += LANDED_APPEND;
+
+  if (opts.voice) prompt += VOICE_APPEND;
 
   if (opts.safety) {
     prompt += SAFETY_APPEND;
