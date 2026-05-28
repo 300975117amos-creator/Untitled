@@ -12,8 +12,8 @@ export default function Page() {
         <div className="intro">
           <h1>Today was the day, wasn&apos;t it.</h1>
           <p>
-            There&apos;s no checklist here. Tap the circle and tell me what
-            just happened, in whatever shape it comes out.
+            You don&apos;t have to know where to start. Tap the circle and
+            I&apos;ll go first.
           </p>
         </div>
         <VoiceChat />

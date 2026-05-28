@@ -36,6 +36,9 @@ const LS = {
   state: "lc.state",
 };
 
+const OPENER =
+  "Hey. I'm here. There's no right way to start, so just say whatever's true right now — even if it's a mess. Take your time.";
+
 export default function VoiceChat() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [interim, setInterim] = useState("");
@@ -49,21 +52,35 @@ export default function VoiceChat() {
   const [muted, setMuted] = useState(false);
   const [textInput, setTextInput] = useState("");
   const [showText, setShowText] = useState(false);
+  const [needsOpener, setNeedsOpener] = useState(false);
 
   const recognizerRef = useRef<any>(null);
   const queueRef = useRef<SpeechQueue | null>(null);
   const messagesRef = useRef<Message[]>([]);
   messagesRef.current = messages;
   const scrollerRef = useRef<HTMLDivElement>(null);
+  // After the current TTS queue empties, run this once. Used so the opener
+  // can flow straight into "start listening" without a UI step.
+  const afterSpeechRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     setSupported(hasSpeechRecognition() && hasSpeechSynthesis());
     queueRef.current = new SpeechQueue();
-    queueRef.current.setOnEndAll(() => setPhase("idle"));
+    queueRef.current.setOnEndAll(() => {
+      const next = afterSpeechRef.current;
+      afterSpeechRef.current = null;
+      if (next) next();
+      else setPhase("idle");
+    });
 
+    let restoredCount = 0;
     try {
       const t = localStorage.getItem(LS.thread);
-      if (t) setMessages(JSON.parse(t));
+      if (t) {
+        const parsed: Message[] = JSON.parse(t);
+        restoredCount = parsed.length;
+        setMessages(parsed);
+      }
       const r = localStorage.getItem(LS.region);
       if (r) setRegion(r);
       const a = localStorage.getItem(LS.anonTurns);
@@ -71,6 +88,10 @@ export default function VoiceChat() {
       const s = localStorage.getItem(LS.state) as UserState | null;
       if (s) setState(s);
     } catch {}
+
+    // Only open the door if it's their first time. Returning users already
+    // know what this is and would find a canned greeting jarring.
+    if (restoredCount === 0) setNeedsOpener(true);
 
     return () => {
       queueRef.current?.cancel();
@@ -257,7 +278,25 @@ export default function VoiceChat() {
     }
   }
 
+  function speakOpener() {
+    setNeedsOpener(false);
+    setMessages([{ role: "assistant", content: OPENER }]);
+    if (muted || !queueRef.current) {
+      // No audio path; just drop straight into listening.
+      startListening();
+      return;
+    }
+    setPhase("speaking");
+    // When the opener finishes, open the mic automatically.
+    afterSpeechRef.current = () => startListening();
+    queueRef.current.enqueue(OPENER);
+  }
+
   function onMicClick() {
+    if (needsOpener) {
+      speakOpener();
+      return;
+    }
     if (phase === "speaking") {
       interruptAssistant();
       startListening();
@@ -296,6 +335,8 @@ export default function VoiceChat() {
       ? "Thinking…"
       : phase === "speaking"
       ? "Tap to interrupt"
+      : needsOpener
+      ? "Tap when you're ready"
       : messages.length
       ? "Tap to keep going"
       : "Tap and start talking";
